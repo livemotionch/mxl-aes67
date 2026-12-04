@@ -217,6 +217,7 @@ impl Input {
         let mut buf = vec![0u8; 9000];
         let mut decoded: Vec<f32> = Vec::new();
         let mut pulled: Vec<f32> = Vec::new();
+        let mut peaks: Vec<f32> = Vec::new();
         let mut error: Option<String> = None;
         let mut st = crate::state::InputStatus::default();
         let mut tick = (net::tai_now() / MS + 1) * MS;
@@ -395,7 +396,9 @@ impl Input {
                 };
                 let count = (end - start) as usize;
                 if count > 0 {
-                    if ring.pull(&mut pulled, count) == Pulled::Underrun {
+                    let pull = ring.pull(&mut pulled, count);
+                    crate::aes67::track_peaks(&mut peaks, ring.channels(), &pulled);
+                    if pull == Pulled::Underrun {
                         tracing::debug!("{}: underrun", self.slot.key);
                     }
                     let ch = w.channels;
@@ -444,6 +447,7 @@ impl Input {
                 s.overflows = ring.overflows;
                 s.ratio_ppm = ((ring.ratio() - 1.0) * 1e8).round() / 100.0;
                 s.buffer_ms = (ring.fill() / 48.0 * 100.0).round() / 100.0;
+                s.peak_dbfs = crate::aes67::take_peaks(&mut peaks);
                 s.channels = writer.as_ref().map_or(0, |w| w.channels as u32);
                 s.flow = writer.as_ref().map(|w| w.id);
                 s.error = error.clone();

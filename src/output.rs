@@ -124,6 +124,7 @@ impl Output {
         let mut bufs: Vec<Vec<f32>> = Vec::new();
         let mut chunk: Vec<f32> = Vec::new();
         let mut pulled: Vec<f32> = Vec::new();
+        let mut peaks: Vec<f32> = Vec::new();
         let mut packet: Vec<u8> = Vec::new();
         let (mut packets, mut gaps, mut late, mut skips, mut worst) =
             (0u64, 0u64, 0u64, 0u64, 0u64);
@@ -318,6 +319,7 @@ impl Output {
             // MXL runs on TAI, the packets on PTP: read 1/(1 + rate).
             ring.set_hint(-clock.model.rate);
             ring.pull(&mut pulled, PACKET_FRAMES);
+            crate::aes67::track_peaks(&mut peaks, channels, &pulled);
             sequence = sequence.wrapping_add(1);
             rtp::packet(sequence, index as u32, ssrc, channels, &pulled, &mut packet);
             if socket
@@ -358,6 +360,7 @@ impl Output {
                 s.overflows = ring.overflows;
                 s.ratio_ppm = ((ring.ratio() - 1.0) * 1e8).round() / 100.0;
                 s.buffer_ms = (ring.fill() / 48.0 * 100.0).round() / 100.0;
+                s.peak_dbfs = crate::aes67::take_peaks(&mut peaks);
                 if status_at / 1_000_000_000 != now / 1_000_000_000 {
                     s.worst_us = worst;
                     worst = 0;

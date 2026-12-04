@@ -46,12 +46,12 @@ async function load() {
       [['Input', (r) => td(r.label)], ['State', (r) => td(r.state, tone(r.state))], ['Stream', (r) => td(r.stream ?? r.source)],
        ['Address', (r) => td(r.address ?? '—')], ['Ch', (r) => td(r.channels ? `${r.channels}${r.stream_channels && r.stream_channels !== r.channels ? ` of ${r.stream_channels}` : ''}` : '—')],
        ['Packets', (r) => td(r.packets)], ['Lost', (r) => td(r.lost, r.lost ? 'warn' : '')], ['Underruns', (r) => td(r.underruns, r.underruns ? 'warn' : '')],
-       ['Buffer (ms)', (r) => td(r.buffer_ms)], ['Ratio (ppm)', (r) => td(r.ratio_ppm)], ['', (r) => td(r.error ?? '', 'err')]], s.inputs);
+       ['Level (dBFS)', (r) => td((r.peak_dbfs ?? []).map((d) => (d <= -120 ? '−∞' : d.toFixed(0))).join(' '))], ['Buffer (ms)', (r) => td(r.buffer_ms)], ['Ratio (ppm)', (r) => td(r.ratio_ppm)], ['', (r) => td(r.error ?? '', 'err')]], s.inputs);
     document.getElementById('outputs').innerHTML = table(
       [['Output', (r) => td(r.label)], ['State', (r) => td(r.state, tone(r.state))], ['Announced as', (r) => td(r.name)],
        ['Address', (r) => td(r.address ?? '—')], ['Ch', (r) => td(r.channels)], ['Packets', (r) => td(r.packets)],
        ['Late', (r) => td(r.late, r.late ? 'warn' : '')], ['Underruns', (r) => td(r.underruns, r.underruns ? 'warn' : '')],
-       ['Buffer (ms)', (r) => td(r.buffer_ms)], ['Ratio (ppm)', (r) => td(r.ratio_ppm)], ['', (r) => td(r.error ?? '', 'err')]], s.outputs);
+       ['Level (dBFS)', (r) => td((r.peak_dbfs ?? []).map((d) => (d <= -120 ? '−∞' : d.toFixed(0))).join(' '))], ['Buffer (ms)', (r) => td(r.buffer_ms)], ['Ratio (ppm)', (r) => td(r.ratio_ppm)], ['', (r) => td(r.error ?? '', 'err')]], s.outputs);
     document.getElementById('sources').innerHTML = table(
       [['Name', (r) => td(r.name)], ['Address', (r) => td(r.address ?? '—')], ['Format', (r) => td(r.format ? `${r.format} × ${r.channels}` : '—')],
        ['Channels', (r) => td(r.info ?? '', 'err')], ['From', (r) => td(r.from)], ['', (r) => td(r.problem ?? '', 'err')]], s.sources);

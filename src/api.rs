@@ -176,7 +176,10 @@ async fn metrics(State(app): State<App>) -> Response {
         ),
         ("ptp_rate_ppm", p.rate_ppm.unwrap_or(f64::NAN)),
         ("ptp_jitter_us", p.jitter_us.map_or(f64::NAN, |v| v as f64)),
-        ("ptp_jitter_ms", p.jitter_us.map_or(f64::NAN, |v| v as f64 / 1000.0)),
+        (
+            "ptp_jitter_ms",
+            p.jitter_us.map_or(f64::NAN, |v| v as f64 / 1000.0),
+        ),
         (
             "ptp_path_delay_us",
             p.path_delay_us.map_or(f64::NAN, |v| v as f64),

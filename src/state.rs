@@ -48,6 +48,8 @@ pub struct InputStatus {
     pub ratio_ppm: f64,
     /// What the ring holds: the delay the input adds, ms
     pub buffer_ms: f64,
+    /// Peak per channel over the last 100 ms, dBFS (−120: silence)
+    pub peak_dbfs: Vec<f64>,
     /// Samples written to MXL
     pub samples_written: u64,
     /// The send thread got real-time priority
@@ -85,6 +87,8 @@ pub struct OutputStatus {
     pub worst_us: u64,
     pub ratio_ppm: f64,
     pub buffer_ms: f64,
+    /// Peak per channel over the last 100 ms, dBFS (−120: silence)
+    pub peak_dbfs: Vec<f64>,
     pub realtime: bool,
 }
 

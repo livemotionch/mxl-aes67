@@ -12,6 +12,32 @@ pub mod rtp;
 pub mod sap;
 pub mod sdp;
 
+/// Track the peak of each channel of interleaved `samples` in `peaks`.
+pub fn track_peaks(peaks: &mut Vec<f32>, channels: usize, samples: &[f32]) {
+    peaks.resize(channels.max(1), 0.0);
+    for frame in samples.chunks(channels.max(1)) {
+        for (p, s) in peaks.iter_mut().zip(frame) {
+            *p = p.max(s.abs());
+        }
+    }
+}
+
+/// The peaks in dBFS (−120 for silence), and reset them.
+pub fn take_peaks(peaks: &mut [f32]) -> Vec<f64> {
+    peaks
+        .iter_mut()
+        .map(|p| {
+            let db = if *p > 1e-6 {
+                (20.0 * f64::from(*p).log10() * 10.0).round() / 10.0
+            } else {
+                -120.0
+            };
+            *p = 0.0;
+            db
+        })
+        .collect()
+}
+
 /// The port flows are sent to, as Dante's are.
 pub const FLOW_PORT: u16 = 5004;
 
