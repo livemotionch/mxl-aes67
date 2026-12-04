@@ -189,6 +189,9 @@ impl Output {
                                 reader.channels
                             );
                             flow_channels = reader.channels as u32;
+                            // A new flow: its own chunk size sets the
+                            // delay, not the last one's.
+                            ring = Ring::new(channels, min_target);
                             open = Some(Open {
                                 inode: mxlio::flow_inode(&rt.domain, rt.flow),
                                 reader,
