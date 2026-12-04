@@ -1,0 +1,13 @@
+# CI on the build VM (lmjob; lm-infra docs/build-vm.md, docs/build-and-images.md):
+# the image into our private registry (scripts/ci/image.sh), on pushes to main and
+# on tags vX.Y.Z. Secrets: REGISTRY_USER, REGISTRY_PASSWORD
+# (lmjob secret livemotionch/mxl-aes67 NAME).
+image: buildpack-deps:trixie-scm
+ci:
+  jobs:
+    - name: image
+      run: scripts/ci/image.sh
+      on: [push, tag]
+      branches: [main]
+      class: release
+      buildkit: true

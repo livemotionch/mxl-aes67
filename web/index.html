@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AES67 gateway</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f6f6f4; --fg: #1c1c1a; --muted: #6b6b66; --line: #d9d9d4; --ok: #1f7a3d; --warn: #9a6200; --bad: #b3261e; --card: #fff; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #161615; --fg: #ececea; --muted: #9a9a94; --line: #34342f; --ok: #5cc27e; --warn: #e0a640; --bad: #f08074; --card: #1f1f1d; } }
+  body { margin: 0; padding: 16px; background: var(--bg); color: var(--fg); font: 14px/1.45 system-ui, sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 4px; } h2 { font-size: 15px; margin: 24px 0 8px; }
+  .muted { color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: top; }
+  th { font-weight: 600; color: var(--muted); font-size: 12px; }
+  td.err { white-space: normal; color: var(--muted); max-width: 360px; }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+  code { font: 12px ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<h1>AES67 gateway</h1>
+<div class="muted" id="head">Loading…</div>
+<h2>PTP</h2><div class="card" id="ptp"></div>
+<h2>Inputs (AES67 → MXL)</h2><div class="card" id="inputs"></div>
+<h2>Outputs (MXL → AES67)</h2><div class="card" id="outputs"></div>
+<h2>Streams on the network (SAP)</h2><div class="card" id="sources"></div>
+<script>
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const tone = (s) => (s === 'ok' || s === 'following' ? 'ok' : s === 'disabled' || s === 'no_source' || s === 'no_route' ? 'muted' : s === 'acquiring' || s === 'waiting' || s === 'listening' ? 'warn' : 'bad');
+const table = (cols, rows) => rows.length
+  ? `<table><tr>${cols.map((c) => `<th>${c[0]}</th>`).join('')}</tr>${rows.map((r) => `<tr>${cols.map((c) => c[1](r)).join('')}</tr>`).join('')}</table>`
+  : '<span class="muted">None.</span>';
+const td = (v, cls = '') => `<td class="${cls}">${esc(v)}</td>`;
+async function load() {
+  try {
+    const s = await (await fetch('api/status')).json();
+    document.getElementById('head').textContent = `lm-mxl-aes67 ${s.version} · ${s.host} · ${s.interface.name} (${s.interface.address}) · NMOS ${s.nmos.registered ? 'registered' : 'not registered'}`;
+    const p = s.ptp;
+    document.getElementById('ptp').innerHTML = table(
+      [['State', (r) => td(r.state, tone(r.state))], ['Domain', (r) => td(r.domain)], ['Grandmaster', (r) => td(r.grandmaster ?? '—')],
+       ['Class', (r) => td(r.clock_class ?? '—')], ['Rate (ppm)', (r) => td(r.rate_ppm ?? '—')], ['Path delay (µs)', (r) => td(r.path_delay_us ?? '—')],
+       ['Jitter (µs)', (r) => td(r.jitter_us ?? '—')], ['Steps', (r) => td(r.steps)], ['', (r) => td(r.error ?? r.last_step ?? '', 'err')]], [p]);
+    document.getElementById('inputs').innerHTML = table(
+      [['Input', (r) => td(r.label)], ['State', (r) => td(r.state, tone(r.state))], ['Stream', (r) => td(r.stream ?? r.source)],
+       ['Address', (r) => td(r.address ?? '—')], ['Ch', (r) => td(r.channels ? `${r.channels}${r.stream_channels && r.stream_channels !== r.channels ? ` of ${r.stream_channels}` : ''}` : '—')],
+       ['Packets', (r) => td(r.packets)], ['Lost', (r) => td(r.lost, r.lost ? 'warn' : '')], ['Underruns', (r) => td(r.underruns, r.underruns ? 'warn' : '')],
+       ['Buffer (ms)', (r) => td(r.buffer_ms)], ['Ratio (ppm)', (r) => td(r.ratio_ppm)], ['', (r) => td(r.error ?? '', 'err')]], s.inputs);
+    document.getElementById('outputs').innerHTML = table(
+      [['Output', (r) => td(r.label)], ['State', (r) => td(r.state, tone(r.state))], ['Announced as', (r) => td(r.name)],
+       ['Address', (r) => td(r.address ?? '—')], ['Ch', (r) => td(r.channels)], ['Packets', (r) => td(r.packets)],
+       ['Late', (r) => td(r.late, r.late ? 'warn' : '')], ['Underruns', (r) => td(r.underruns, r.underruns ? 'warn' : '')],
+       ['Buffer (ms)', (r) => td(r.buffer_ms)], ['Ratio (ppm)', (r) => td(r.ratio_ppm)], ['', (r) => td(r.error ?? '', 'err')]], s.outputs);
+    document.getElementById('sources').innerHTML = table(
+      [['Name', (r) => td(r.name)], ['Address', (r) => td(r.address ?? '—')], ['Format', (r) => td(r.format ? `${r.format} × ${r.channels}` : '—')],
+       ['Channels', (r) => td(r.info ?? '', 'err')], ['From', (r) => td(r.from)], ['', (r) => td(r.problem ?? '', 'err')]], s.sources);
+  } catch (e) {
+    document.getElementById('head').textContent = `Status unavailable: ${e}`;
+  }
+}
+load();
+setInterval(load, 2000);
+</script>
+</body>
+</html>
